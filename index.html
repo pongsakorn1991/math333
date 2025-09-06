@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kp GUIDE pongsakorn</title>
+<style>
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  margin: 0;
+  height: 100vh;
+  background: linear-gradient(to bottom, #fff, #ccc);
+  color: #333;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+/* ตัวเลขใหญ่ตรงกลาง */
+#numbers {
+  font-size: 12vw;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #333;
+  text-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+  opacity: 0;
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+
+/* ช้อยด้านบนตัวเลข */
+#choices {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 20px;
+  gap: 15px;
+  background: rgba(0,0,0,0.1);
+}
+.choice {
+  padding: 15px 25px;
+  font-size: 1.5em;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  background-color: #aaa;
+  color: #fff;
+  transition: all 0.3s;
+}
+.choice:hover {
+  background-color: #ddd;
+  color: #333;
+  transform: scale(1.1);
+}
+
+/* ตั้งค่าด้านล่าง (เหมือนของเดิม) */
+#settings {
+  background: rgba(0,0,0,0.25);
+  padding: 10px;
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  color: #333;
+}
+#settings label, #settings input, #settings button { margin: 0 5px; }
+#settings input { width: 80px; padding: 5px; border-radius: 5px; border: 1px solid #888; }
+#settings button { padding: 8px; border-radius: 5px; border: none; cursor: pointer; background-color: #888; color: #fff; }
+#settings button:hover { background-color: #bbb; color: #333; }
+
+/* popup */
+#popup {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  font-size: 4em;
+  font-weight: bold;
+  padding: 40px 60px;
+  border-radius: 20px;
+  color: #fff;
+  z-index: 2000;
+  text-align: center;
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+#popup.show { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+#popup.correct { background-color: #28a745; } 
+#popup.wrong { background-color: #dc3545; }
+#popup button {
+  margin-top: 20px;
+  padding: 10px 25px;
+  font-size: 0.8em;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  background-color: #fff;
+  color: #333;
+}
+
+/* เครดิต */
+#credits {
+  display: flex;
+  align-items: center;
+  font-size: 0.9em;
+  color: #333;
+  padding: 10px;
+}
+#credits img { width: 40px; height: 40px; margin-right: 10px; }
+</style>
+</head>
+<body>
+
+<!-- ช้อย -->
+<div id="choices"></div>
+
+<!-- ตัวเลข -->
+<div id="numbers"></div>
+
+<!-- ตั้งค่าด้านล่าง (คงเหมือนเดิม) -->
+<div id="settings">
+  <label>เวลาแสดงตัวเลข (ms/ตัว)</label>
+  <input type="number" id="timePerNumber" value="1000" min="200">
+  <label>จำนวนตัวเลข</label>
+  <input type="number" id="count" value="5" min="2" max="10">
+  <button id="startBtn">เริ่มเกม</button>
+  <button id="stopBtn">หยุดเกม</button>
+</div>
+
+<!-- popup -->
+<div id="popup">
+  <div id="popup-message"></div>
+  <button onclick="closePopup()">OK</button>
+</div>
+
+<!-- เครดิต -->
+<div id="credits">
+  <img src="kp.png" alt="โลโก้">
+  <span>สร้างโดย pongsakorn Guide 6/1 kp</span>
+</div>
+
+<script>
+let correctAnswer = 0;
+let currentExpression = '';
+let stopFlag = false;
+
+// เสียง
+const numSoundSrc = "https://freesound.org/data/previews/64/64529_634166-lq.mp3";
+const correctSoundSrc = "https://freesound.org/data/previews/320/320655_5260872-lq.mp3";
+const wrongSoundSrc = "https://freesound.org/data/previews/64/64531_634166-lq.mp3";
+const popupSoundSrc = "https://freesound.org/data/previews/66/66717_634166-lq.mp3";
+
+function getRandomNumber() { return Math.floor(Math.random() * 10); }
+
+async function startGame() {
+  stopFlag = false;
+  const numbersDiv = document.getElementById('numbers');
+  const choicesDiv = document.getElementById('choices');
+  const count = parseInt(document.getElementById('count').value);
+  const timePerNumber = parseInt(document.getElementById('timePerNumber').value);
+
+  numbersDiv.innerHTML = '';
+  choicesDiv.innerHTML = '';
+  currentExpression = '';
+
+  let numbers = [];
+  for(let i=0;i<count;i++){
+    let num = getRandomNumber();
+    let sign = i===0?'':(Math.random()>0.5?'+':'-');
+    numbers.push(sign+num);
+  }
+
+  for(let i=0;i<numbers.length;i++){
+    if(stopFlag) return;
+    numbersDiv.style.opacity = 0;
+    numbersDiv.style.transform = 'translateY(20px)';
+    await new Promise(r=>setTimeout(r,50));
+    numbersDiv.innerText = numbers[i];
+    numbersDiv.style.opacity = 1;
+    numbersDiv.style.transform = 'translateY(0)';
+    new Audio(numSoundSrc).play();
+    currentExpression += numbers[i];
+    await new Promise(r=>setTimeout(r, timePerNumber));
+    numbersDiv.style.opacity = 0;
+    numbersDiv.style.transform = 'translateY(-20px)';
+    await new Promise(r=>setTimeout(r,300));
+  }
+
+  correctAnswer = eval(currentExpression);
+
+  let correctPosition = Math.floor(Math.random()*5);
+  let choices = [];
+  for(let i=0;i<5;i++){
+    if(i===correctPosition) choices.push(correctAnswer);
+    else{
+      let wrong;
+      do { wrong = correctAnswer + Math.floor(Math.random()*10-5); }
+      while(wrong===correctAnswer || choices.includes(wrong));
+      choices.push(wrong);
+    }
+  }
+
+  choices.forEach(choice=>{
+    let btn = document.createElement('button');
+    btn.innerText = choice;
+    btn.classList.add('choice');
+    btn.onclick = ()=>{
+      if(choice===correctAnswer){
+        new Audio(correctSoundSrc).play();
+        new Audio(popupSoundSrc).play();
+        showPopup('ถูกต้อง! 🎉','correct');
+      } else{
+        new Audio(wrongSoundSrc).play();
+        new Audio(popupSoundSrc).play();
+        showPopup('ผิด ลองใหม่!','wrong');
+      }
+    };
+    choicesDiv.appendChild(btn);
+  });
+}
+
+function showPopup(message,type){
+  const popup = document.getElementById('popup');
+  document.getElementById('popup-message').innerText = message;
+  popup.className = 'show ' + type;
+}
+
+function closePopup(){ document.getElementById('popup').className=''; }
+
+document.getElementById('startBtn').onclick = startGame;
+document.getElementById('stopBtn').onclick = ()=>{ stopFlag=true; };
+</script>
+
+</body>
+</html>
